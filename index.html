@@ -1742,6 +1742,59 @@
   .sb-app .wprof-clock { display: none; }
 }
 
+/* ---------------- the phone app's shell ----------------
+   Only inside the iOS and Android apps, where shell.js puts sb-native on
+   .sb-app. No rule below matches in a browser: the website, every embed
+   and the stubbed preview look exactly as they do without them.
+
+   The app draws edge to edge: under the status bar and the notch or the
+   Dynamic Island, beside the notch on a phone turned on its side, and
+   under the home indicator. The safe-area insets say how far in the
+   content has to start. iOS reports them through env(); Android's WebView
+   does too from version 140, and Capacitor's SystemBars writes them into
+   --safe-area-inset-* on every version (as 0 where it pads the WebView
+   itself instead), so the variable is read first and env() second.
+
+   They are added without restating any padding above, so a change to the
+   page's own spacing carries into the app: the page as a whole is padded
+   on the sides and at the bottom, the top bar reaches back out to the
+   screen's edges with borders in its own colour (the status bar sits on
+   the top one), and a dialog's backdrop still covers the whole screen
+   while transparent borders keep its card clear of the edges. The top
+   bar's measured height (--sb-topbar-h) includes its border, so the page
+   heads and the toast park under it as before. */
+.sb-app.sb-native {
+  --sb-safe-t: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sb-safe-r: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sb-safe-b: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sb-safe-l: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  padding: 0 var(--sb-safe-r) var(--sb-safe-b) var(--sb-safe-l);
+  /* A WebView flashes a grey box over whatever is tapped, the first thing
+     that gives an app away as a web page. It stays, in the accent and
+     faint: the buttons have no pressed state of their own, and a tap
+     with no answer at all feels broken. */
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--sb-accent) 22%, transparent);
+}
+/* A long press on a button selects its label instead of doing nothing. */
+.sb-app.sb-native button { -webkit-user-select: none; user-select: none; }
+.sb-app.sb-native .topbar {
+  margin: 0 calc(-1 * var(--sb-safe-r)) 0 calc(-1 * var(--sb-safe-l));
+  border-top: var(--sb-safe-t) solid var(--sb-bg-2);
+  border-left: var(--sb-safe-l) solid var(--sb-bg-2);
+  border-right: var(--sb-safe-r) solid var(--sb-bg-2);
+}
+.sb-app.sb-native .sb-modal {
+  border: 0 solid transparent;
+  border-width: var(--sb-safe-t) var(--sb-safe-r) var(--sb-safe-b) var(--sb-safe-l);
+}
+/* 92vh as above, less what the insets take: a card taller than the room
+   left would be centred with its top out of reach. */
+.sb-app.sb-native .sb-modal-card {
+  max-height: calc(92vh - var(--sb-safe-t) - var(--sb-safe-b));
+}
+/* A WebView has no print dialog: window.print() does nothing in the app. */
+.sb-app.sb-native #btn-print { display: none; }
+
 </style>
 <style>
 /* STANDALONE PAGE ONLY. style.css is scoped entirely under .sb-app so it
@@ -2710,7 +2763,7 @@ body { background: #101317; }
 </section>
 
 <footer class="sb-footer">
-  <p>Build <b id="build-stamp">1.13.2 · 2026-10-18 06:27 UTC</b> &mdash; quote this when
+  <p>Build <b id="build-stamp">1.13.3 · 2026-11-12 21:51 UTC</b> &mdash; quote this when
   reporting anything, so a fixed bug is not reported twice.
   <button type="button" class="info" aria-expanded="false"
           aria-controls="info-credits" aria-label="About this solver">i</button></p>
@@ -5046,6 +5099,144 @@ var PB_WMM2025 = {
   gdot: [0,12,9.7,-11.6,-5.2,-8,-1.3,-4.2,0.4,-15.6,-1.6,-2.4,-6,5.6,-7,0.6,1.4,0,0.6,2.2,0.9,-0.2,-0.4,0.9,1.2,-0.9,0.3,0.9,0,-0.1,-0.1,0.5,-0.1,-0.8,-0.8,0.8,-0.1,0.2,0,0.5,-0.1,0.3,0.2,0,0.2,0,-0.1,0.1,0.3,-0.3,0,0.3,-0.1,0.1,-0.1,0.1,0,0.1,0.1,0,-0.3,0,-0.1,-0.1,0,0,0,0,0,0,0,-0.1,0,0,-0.1,-0.1,-0.1,-0.1,0,0,0,0,0,0,0.1,0,0,0,-0.1,0,-0.1],
   hdot: [0,0,-21.5,0,-27.7,-12.1,0,4,-0.3,-4.1,0,-1.1,4.1,1.6,-4.4,0,-0.5,2.2,0.4,1.7,1.9,0,0.3,-1.6,-0.4,0.9,0.7,0.9,0,0.6,0.5,-0.8,0,-1,0.6,-0.2,0,-0.2,0.5,-0.4,0.4,-0.5,-0.6,0.3,0.2,0,-0.3,0.3,-0.3,0.3,0.2,-0.1,-0.2,0.4,0.1,0,0,0,-0.2,0.1,-0.1,0.1,0,-0.1,0.2,0,0,0,0.1,0,0.1,0,0,0.1,0,0,0,0,0,0,0,-0.1,0.1,0,0,0,0,0,0,0,-0.1]
 };
+
+</script>
+<script>
+/* The phone app's shell.
+ *
+ * The iOS and Android apps (mobile/) wrap this very page in Capacitor.
+ * Inside them a few things a browser does around the page become the
+ * page's own job, and this file does them:
+ *
+ *   - the screen edges: the app draws under the status bar, the notch
+ *     and the home indicator, so .sb-app gets the class sb-native and
+ *     style.css pads the top bar, the screens, the dialogs and the
+ *     footer by the safe-area insets;
+ *   - no zoom into a field: iOS zooms the page into any field set
+ *     smaller than 16 px when it takes focus, and leaves it zoomed;
+ *   - Print: a WebView has no print dialog, so the button goes (in
+ *     style.css);
+ *   - Android's back button goes back a screen, closing whatever dialog
+ *     or menu is open first, and leaves the app only from the main
+ *     screen;
+ *   - the launch screen stays up until the page has drawn.
+ *
+ * The status bar needs nothing here: Capacitor's own SystemBars follows
+ * the phone's light or dark appearance, and so does the page.
+ *
+ * Storage and exported files are not this file's business: it only
+ * touches the frame around the page, and loads before the other app
+ * scripts so the page is laid out for the app from its very first
+ * measurement.
+ *
+ * In a browser -- the website, an embed, the stubbed preview, the test
+ * harnesses -- window.Capacitor is absent and this file does nothing at
+ * all: no class, no listener, no change to the page.
+ */
+'use strict';
+
+var PBShell = (function () {
+  var cap = window.Capacitor;
+  var isNative = !!(cap && typeof cap.isNativePlatform === 'function' &&
+                    cap.isNativePlatform());
+  var platform = isNative && typeof cap.getPlatform === 'function'
+    ? cap.getPlatform() : 'web';
+
+  /* A native plugin's JavaScript side. Capacitor writes one object per
+   * plugin compiled into the app into Capacitor.Plugins before the page
+   * runs, so no bundler and no npm import is needed here; a plugin the
+   * build lacks is simply absent, and the call is skipped. */
+  function call(name, method, options) {
+    var p = cap && cap.Plugins && cap.Plugins[name];
+    if (!p || typeof p[method] !== 'function') return;
+    try {
+      var r = p[method](options || {});
+      if (r && typeof r.then === 'function') r.then(null, function () {});
+    } catch (e) { /* an older shell without that method */ }
+  }
+
+  /* maximum-scale=1 is what stops the zoom on focus. Pinching is off in
+   * the app already (Capacitor's zoomEnabled defaults to false), so it
+   * takes nothing else away. viewport-fit=cover stays: Android's
+   * SystemBars reads it to decide who pads the screen edges. */
+  function noFocusZoom() {
+    var m = document.querySelector('meta[name="viewport"]');
+    if (m && !/maximum-scale/.test(m.content)) {
+      m.setAttribute('content', m.content + ', maximum-scale=1');
+    }
+  }
+
+  /* Android's back button, in the order a shooter expects:
+   *
+   * 1. Something open on top closes. The app's own Escape already knows
+   *    every dialog and menu and the order they stack in, and it cancels
+   *    the key when it closed one, so the back button is an Escape.
+   *    It is sent to the document, where those handlers listen, and not
+   *    to a focused field: the calibre filter's search would take an
+   *    Escape as "empty me".
+   * 2. Otherwise the screen's own Back is pressed, the same button a tap
+   *    would press, so a rifle being created still asks what to do with
+   *    it and the calibre filter still returns to the list it came from.
+   * 3. On the main screen the app goes to the background, which is what
+   *    Android itself does with a root screen since Android 12: it opens
+   *    again where it was. With the App plugin installed nothing at all
+   *    would happen otherwise -- it swallows the key unless told what to
+   *    do with it.
+   * The bridge reports a failed listener through the same callback, as
+   * (null, error); that is not a key press. */
+  function onBack(data, error) {
+    if (error) return;
+    var esc = null;
+    try {
+      esc = new KeyboardEvent('keydown',
+        { key: 'Escape', bubbles: true, cancelable: true });
+    } catch (e) { /* no KeyboardEvent constructor */ }
+    if (esc && !document.dispatchEvent(esc)) return;
+
+    var on = document.querySelector('.sb-app .screen.on');
+    var back = on && on.id !== 'screen-main'
+      ? on.querySelector('.page-head button.back') : null;
+    if (back) { back.click(); return; }
+
+    call('App', 'minimizeApp');
+  }
+
+  /* The splash goes once the app has built its screen and drawn it:
+   * app.js publishes window.SuperiorBallistics at the end of its start-up,
+   * which may itself wait (for storage to be brought back, in the app),
+   * and two frames after that the screen is on the glass. Watched rather
+   * than called from app.js, so app.js knows nothing of the shell. The
+   * splash hides itself after a few seconds anyway (launchAutoHide in
+   * capacitor.config.json), so a page that fails to start is not hidden
+   * behind it for good. */
+  function hideSplashWhenDrawn() {
+    var tries = 0;
+    function hide() { call('SplashScreen', 'hide', { fadeOutDuration: 200 }); }
+    function drawn() {
+      if (window.requestAnimationFrame) {
+        requestAnimationFrame(function () { requestAnimationFrame(hide); });
+      } else { hide(); }
+    }
+    (function wait() {
+      if (window.SuperiorBallistics) drawn();
+      else if (++tries < 200) setTimeout(wait, 50);
+    })();
+  }
+
+  if (isNative) {
+    var root = document.querySelector('.sb-app');
+    if (root) root.classList.add('sb-native', 'sb-' + platform);
+    if (platform === 'ios') noFocusZoom();
+    var app = cap.Plugins && cap.Plugins.App;
+    if (platform === 'android' && app && typeof app.addListener === 'function') {
+      try { app.addListener('backButton', onBack); }
+      catch (e) { /* an older shell */ }
+    }
+    hideSplashWhenDrawn();
+  }
+
+  return { isNative: isNative, platform: platform };
+})();
 
 </script>
 <script>
@@ -8874,6 +9065,389 @@ var PBOnline = (function () {
 
   return { geolocate: geolocate, fetchWeather: fetchWeather,
            ENDPOINT: ENDPOINT };
+})();
+
+</script>
+<script>
+/* Superior Ballistics -- Field. The phone app's side of storage and files.
+ *
+ * The iOS and Android app is this very page inside Capacitor (mobile/).
+ * In a browser nothing here does anything: isNative() is false, ready()
+ * runs the start-up at once, and saveText() returns false so the caller
+ * downloads exactly as it always has. Everything below is only reached
+ * when Capacitor itself says the page is running natively.
+ *
+ * Why it exists. Inside an app, localStorage and IndexedDB are the
+ * WebView's website data, which iOS and Android may clear on their own
+ * (Capacitor's documentation says so, and points to its Preferences
+ * plugin instead), and <a download> does nothing at all.
+ *
+ * Storage. The page goes on reading and writing localStorage
+ * synchronously, as it always has. Here every key it writes under
+ * superior-ballistics- -- the state, the presets and the shot log with
+ * its unsent shots -- is copied to Capacitor Preferences (UserDefaults
+ * on iOS, SharedPreferences on Android), which the system does not
+ * clear. ready() runs before app.js reads anything: it brings back each
+ * key localStorage has lost, and copies over each key Preferences does
+ * not have yet. A key localStorage still holds wins, because it is
+ * always written first and Preferences after -- unless the last launch
+ * had to start without the kept copy (see PENDING_KEY). The copying hooks
+ * Storage.prototype.setItem, removeItem and clear, so shotlog.js,
+ * presets.js and app.js need not know about it, and a key added later
+ * is covered without anyone having to remember.
+ *
+ * Photos. IndexedDB can go the same way, so each rifle photo is also
+ * written as a file, Library/sb-photos/<rifle id> on iOS and
+ * files/sb-photos/<rifle id> on Android, and PBPhoto.init brings back
+ * any the database has lost.
+ *
+ * Files. An export is written to the app's cache directory and handed
+ * to the system share sheet: Save to Files, Mail, AirDrop, a messenger.
+ *
+ * The plugins are reached as Capacitor.Plugins.<name>, which the native
+ * side injects before the page's first script; there is no bundler.
+ */
+var PBNative = (function () {
+  'use strict';
+
+  var PREFIX = 'superior-ballistics-';
+  var PHOTO_DIR = 'sb-photos';
+  /* Preferences answer in milliseconds. One that does not answer at all
+   * must not keep the app blank: it starts after this long, and this
+   * session copies nothing, so the copy already kept is not overwritten
+   * by a state that never saw it. */
+  var RESTORE_TIMEOUT_MS = 5000;
+  /* Set when the app had to start without the kept copy and with
+   * localStorage empty: that session ran on the defaults, and at the
+   * next launch the kept copy wins over whatever it wrote. Outside
+   * PREFIX, so it is never copied itself. */
+  var PENDING_KEY = 'sb-native-restore-pending';
+  /* A wind-dial drag saves the state many times a second. The copy
+   * takes the latest value at most this often, and at once when the app
+   * goes to the background. */
+  var FLUSH_MS = 200;
+
+  var cap = window.Capacitor;
+  var native = false;
+  try {
+    native = !!(cap && typeof cap.isNativePlatform === 'function' &&
+                cap.isNativePlatform());
+  } catch (e) { native = false; }
+
+  function isNative() { return native; }
+
+  function plugin(name) {
+    var p = native && cap.Plugins;
+    return (p && p[name]) || null;
+  }
+
+  function warn(what, e) {
+    console.warn('[superior-ballistics] ' + what +
+                 (e ? ': ' + ((e && e.message) || e) : ''));
+  }
+
+  function ours(key) {
+    return typeof key === 'string' && key.indexOf(PREFIX) === 0;
+  }
+
+  var store = null;
+  try { store = window.localStorage; } catch (e) { store = null; }
+
+  function ourKeys() {
+    var out = [];
+    if (!store) return out;
+    for (var i = 0; i < store.length; i++) {
+      var k = store.key(i);
+      if (ours(k)) out.push(k);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------
+  // localStorage -> Preferences
+  // ------------------------------------------------------------------
+  var mirroring = false;           /* true once start-up has reconciled */
+  var blocked = {};                /* keys that could not be brought back */
+  var pending = {};                /* key -> value, or null to remove */
+  var timer = null;
+
+  function queue(key, value) {
+    if (!mirroring || blocked[key]) return;
+    pending[key] = value;
+    if (document.visibilityState === 'hidden') { flush(); return; }
+    if (!timer) timer = setTimeout(flush, FLUSH_MS);
+  }
+
+  function flush() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    var P = plugin('Preferences');
+    if (!P) return;
+    Object.keys(pending).forEach(function (k) {
+      var v = pending[k];
+      delete pending[k];
+      var p;
+      try { p = v === null ? P.remove({ key: k }) : P.set({ key: k, value: v }); }
+      catch (e) { warn('could not keep ' + k, e); return; }
+      if (p && typeof p.then === 'function') {
+        p.then(null, function (e) { warn('could not keep ' + k, e); });
+      }
+    });
+  }
+
+  /* After the original has run, so a write the browser refused (quota)
+   * throws to the caller exactly as before and is not copied. */
+  function watchStorage() {
+    if (!store || !window.Storage) return;
+    var proto = window.Storage.prototype;
+    var setItem = proto.setItem, removeItem = proto.removeItem,
+        clear = proto.clear;
+    proto.setItem = function (k, v) {
+      setItem.apply(this, arguments);
+      if (this === store && ours(String(k))) queue(String(k), String(v));
+    };
+    proto.removeItem = function (k) {
+      removeItem.apply(this, arguments);
+      if (this === store && ours(String(k))) queue(String(k), null);
+    };
+    proto.clear = function () {
+      var gone = this === store ? ourKeys() : [];
+      clear.apply(this, arguments);
+      gone.forEach(function (k) { queue(k, null); });
+    };
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flush();
+    });
+    window.addEventListener('pagehide', flush);
+  }
+
+  /* Every key of ours that Preferences holds, as {key: value}. */
+  function readKept(done, fail) {
+    var P = plugin('Preferences');
+    P.keys().then(function (r) {
+      var keys = ((r && r.keys) || []).filter(ours);
+      return Promise.all(keys.map(function (k) {
+        return P.get({ key: k }).then(function (g) { return [k, g && g.value]; });
+      }));
+    }).then(function (pairs) {
+      var kept = {};
+      pairs.forEach(function (p) {
+        if (typeof p[1] === 'string') kept[p[0]] = p[1];
+      });
+      done(kept);
+    }, fail);
+  }
+
+  function markPending() {
+    try { store.setItem(PENDING_KEY, '1'); } catch (e) { /* best effort */ }
+  }
+
+  /* Back into localStorage what it lost, then out to Preferences what
+   * it does not have yet: everything, the first time the app runs with
+   * this file, and any copy cut short last time. force: the kept copy
+   * wins even where localStorage has a value (PENDING_KEY). A key that
+   * cannot be put back (localStorage full) is never copied this
+   * session: the app starts without it, and copying what it writes
+   * over the kept one would lose that for good. */
+  function reconcile(kept, force) {
+    var back = [];
+    Object.keys(kept).forEach(function (k) {
+      var have;
+      try { have = store.getItem(k); } catch (e) { have = null; }
+      if (have === kept[k] || (have !== null && !force)) return;
+      try { store.setItem(k, kept[k]); back.push(k); }
+      catch (e) { blocked[k] = true; warn('could not bring back ' + k, e); }
+    });
+    if (Object.keys(blocked).length) markPending();
+    else if (force) {
+      try { store.removeItem(PENDING_KEY); } catch (e) { /* none */ }
+    }
+    mirroring = true;
+    ourKeys().forEach(function (k) {
+      var v = store.getItem(k);
+      if (v !== kept[k]) queue(k, v);
+    });
+    if (back.length) {
+      console.info('[superior-ballistics] brought back from the app\'s ' +
+                   'storage: ' + back.join(', '));
+    }
+    return back;
+  }
+
+  // ------------------------------------------------------------------
+  // rifle photos: IndexedDB -> files
+  // ------------------------------------------------------------------
+  function wrapPhotos() {
+    var FS = plugin('Filesystem');
+    if (!FS || typeof PBPhoto === 'undefined') return;
+    var DIR = 'LIBRARY';
+    var set = PBPhoto.set, remove = PBPhoto.remove,
+        init = PBPhoto.init, prune = PBPhoto.prune;
+
+    function path(id) { return PHOTO_DIR + '/' + id; }
+
+    /* The photo photo.js holds in memory, written out as its data URL. */
+    function keepFile(id) {
+      PBPhoto.toDataURL(id, function (url) {
+        if (!url) return;
+        FS.writeFile({ path: path(id), data: url, directory: DIR,
+                       encoding: 'utf8', recursive: true })
+          .then(null, function (e) { warn('could not keep a rifle photo', e); });
+      });
+    }
+
+    function dropFile(id) {
+      FS.deleteFile({ path: path(id), directory: DIR }).then(null, function () {});
+    }
+
+    function listFiles(done) {
+      FS.readdir({ path: PHOTO_DIR, directory: DIR }).then(function (r) {
+        done(((r && r.files) || []).map(function (f) {
+          return typeof f === 'string' ? f : f.name;
+        }));
+      }, function () { done([]); });        /* no folder yet */
+    }
+
+    function blobFrom(url) {
+      var m = typeof url === 'string' && /^data:([^;,]*);base64,/.exec(url);
+      if (!m) return null;
+      try {
+        var bin = atob(url.slice(m[0].length));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Blob([bytes], { type: m[1] || 'image/jpeg' });
+      } catch (e) { return null; }
+    }
+
+    /* Files whose rifle is gone are deleted only when the state was
+     * reconciled: a state that failed to come back holds new ids, and
+     * the photos of the rifles it lost must still be there next time. */
+    function sweep(names, want) {
+      if (!mirroring) return;
+      names.forEach(function (n) { if (!want[n]) dropFile(n); });
+    }
+
+    PBPhoto.set = function (id, blob, done) {
+      set(id, blob, done);
+      if (id && blob) keepFile(id);
+    };
+    PBPhoto.remove = function (id, done) {
+      remove(id, done);
+      if (id) dropFile(id);
+    };
+    PBPhoto.prune = function (ids) {
+      prune(ids);
+      var want = {};
+      (ids || []).forEach(function (id) { if (id) want[id] = true; });
+      listFiles(function (names) { sweep(names, want); });
+    };
+    /* After photo.js has read the database: a photo it has and no file
+     * does (kept before this version) is written out; a file it has
+     * lost is read back into memory and the database. done() runs once
+     * all of that is over, so the cards redraw with every photo. */
+    PBPhoto.init = function (ids, done) {
+      init(ids, function () {
+        listFiles(function (names) {
+          var have = {}, want = {}, left = 1;
+          names.forEach(function (n) { have[n] = true; });
+          (ids || []).forEach(function (id) { if (id) want[id] = true; });
+          function one() { if (--left === 0 && done) done(); }
+          Object.keys(want).forEach(function (id) {
+            if (PBPhoto.has(id)) { if (!have[id]) keepFile(id); return; }
+            if (!have[id]) return;
+            left++;
+            FS.readFile({ path: path(id), directory: DIR, encoding: 'utf8' })
+              .then(function (r) {
+                var blob = blobFrom(r && r.data);
+                /* The original set: into memory and IndexedDB, and not
+                 * written out again. */
+                if (blob) set(id, blob);
+                one();
+              }, one);
+          });
+          sweep(names, want);
+          one();
+        });
+      });
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // start-up
+  // ------------------------------------------------------------------
+  /* start() is app.js's own start-up. In a browser it runs now, exactly
+   * as it did before this file. In the app it runs once the kept data
+   * is back in localStorage, so every synchronous read finds it. */
+  function ready(start) {
+    if (!native) { start(); return; }
+    if (!plugin('Preferences')) {
+      warn('the Preferences plugin is missing; data is kept in the ' +
+           'WebView only');
+      start();
+      return;
+    }
+    var force = false;
+    try { force = store.getItem(PENDING_KEY) === '1'; } catch (e) { force = false; }
+    var hadLocal = ourKeys().length > 0;
+    watchStorage();
+    wrapPhotos();
+    var started = false;
+    function go() {
+      if (started) return;
+      started = true;
+      start();
+    }
+    /* Started without the kept copy. Nothing is copied this session, so
+     * the kept copy stays as it was; and if localStorage was empty too,
+     * the next launch puts the kept copy back over this session's. */
+    function without(what, e) {
+      warn(what + '; nothing is copied to it this session', e);
+      if (!hadLocal) markPending();
+      go();
+    }
+    var timeout = setTimeout(function () {
+      without('the app\'s storage did not answer');
+    }, RESTORE_TIMEOUT_MS);
+    readKept(function (kept) {
+      if (started) return;           /* too late: leave both copies alone */
+      clearTimeout(timeout);
+      reconcile(kept, force);
+      go();
+    }, function (e) {
+      if (started) return;
+      clearTimeout(timeout);
+      without('could not read the app\'s storage', e);
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // exports
+  // ------------------------------------------------------------------
+  /* An export, in the app: the text written to the cache directory under
+   * its file name and handed to the share sheet. Returns false in a
+   * browser (and in an app built without the plugins), where the caller
+   * downloads as before. done(error) once it is over; a share the
+   * shooter cancels is not an error. */
+  function saveText(text, name, done) {
+    var FS = plugin('Filesystem'), SH = plugin('Share');
+    if (!FS || !SH) return false;
+    done = done || function () {};
+    FS.writeFile({ path: name, data: text, directory: 'CACHE',
+                   encoding: 'utf8' })
+      .then(function (r) {
+        return SH.share({ title: name, files: [r.uri], dialogTitle: name });
+      })
+      .then(function () { done(null); }, function (e) {
+        var msg = String((e && e.message) || e || 'unknown error');
+        done(/cancel/i.test(msg) ? null : msg);
+      });
+    return true;
+  }
+
+  return {
+    isNative: isNative,
+    ready: ready,
+    saveText: saveText
+  };
 })();
 
 </script>
@@ -13748,7 +14322,12 @@ var PBOnline = (function () {
     }
   }
 
+  /* Every export goes through here. In the phone app, where a download
+   * does nothing, native.js writes the file and opens the share sheet. */
   function downloadText(text, name, mime) {
+    if (PBNative.saveText(text, name, function (err) {
+      if (err) showToast('Could not share ' + name + ': ' + err, false, 6000);
+    })) return;
     var blob = new Blob([text], { type: mime });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -14931,13 +15510,8 @@ var PBOnline = (function () {
     function write() {
       var doc = { format: LIB_FORMAT, exported: new Date().toISOString(),
                   rifles: rifles };
-      var blob = new Blob([JSON.stringify(doc, null, 1)],
-                          { type: 'application/json' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'rifles.json';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      downloadText(JSON.stringify(doc, null, 1), 'rifles.json',
+                   'application/json');
     }
     if (!left) { write(); return; }
     rifles.forEach(function (o) {
@@ -16809,14 +17383,7 @@ var PBOnline = (function () {
         U.fromSI('energy', row[10]).toFixed(1)
       ].join(','));
     });
-    var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'dope-card.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    downloadText(lines.join('\r\n'), 'dope-card.csv', 'text/csv;charset=utf-8');
   }
 
   // ------------------------------------------------------------------
@@ -16854,7 +17421,7 @@ var PBOnline = (function () {
     /* A minimal, deliberate surface for anything embedding this page --
      * see INTEGRATION.md. Everything else stays private. */
     window.SuperiorBallistics = {
-      version: '1.13.2',
+      version: '1.13.3',
       solve: function (cfgOverrides) {
         var cfg = buildConfig(), k, sub;
         for (k in (cfgOverrides || {})) {
@@ -16895,9 +17462,14 @@ var PBOnline = (function () {
     };
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else { init(); }
+  /* In a browser ready() starts at once. In the phone app it first
+   * brings back from native storage whatever the WebView lost, so that
+   * load() finds it (native.js). */
+  PBNative.ready(function () {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else { init(); }
+  });
 })();
 
 </script>

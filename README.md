@@ -11,9 +11,9 @@ a phone or a USB stick works where there is no signal.
 ## This build
 
 ```
-sha256  1d05d29fb3c99e65fb21acb152199800f43b9251acddae150cd9f7b4c64f8562
-bytes   2707321
-stamp   1.13.2 · 2026-10-18 06:27 UTC   (shown in the page footer)
+sha256  beae847b70fbcd7df1df19ad3ed3e9d9431d954f9957d4b03ffbbdecc62a0837
+bytes   2731621
+stamp   1.13.3 · 2026-11-12 21:51 UTC   (shown in the page footer)
 ```
 
 **Match on the whole stamp, never on the version number.** Four separate builds
@@ -118,6 +118,9 @@ a constant wind.
 changes no result: every number it computes is bit-identical to 1.13.0's.
 Rows from either side of it pool freely. **1.13.2** changes only how the wind
 graph is drawn and edited; its range cards are identical to 1.13.1's.
+**1.13.3** carries the code the iPhone and Android app needs (the same page,
+wrapped). In a browser that code does nothing, and the range cards are
+identical to 1.13.2's.
 
 The build stamp is at the bottom of the page. Quote it when reporting anything,
 otherwise there is no way to tell whether you were looking at a build that has
