@@ -12,3 +12,7 @@
 *.md   text eol=lf
 *.txt  text eol=lf
 404.html text eol=lf
+
+# Tutorial videos and their posters are binary.
+*.mp4 binary
+*.jpg binary

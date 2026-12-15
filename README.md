@@ -239,6 +239,23 @@ write, and only the function's service role reaches it. Treat the contents as
 untrusted input rather than as a guarantee that every row came from a real
 shot.
 
+## Tutorial videos
+
+`tutorials/` holds the screen-recorded tutorials of the iPhone app, embedded
+in the Tutorials page of emafd.com (Ballistics > Superior Ballistics) and
+linked from the app's Settings > Tutorials. They are plain files beside the
+web app, which they do not touch.
+
+```
+tutorials/group-analysis.mp4   0:41  sha256 b24aebf0de3b1b32d6e79ce263143769b75c2dd319a4689c8bfb7a6b0a2a7501
+tutorials/bc-calculator.mp4    0:38  sha256 03f3648385f5d5757e14545db995811da9dd03e3f67c932b90534dc344c624cc
+tutorials/*.jpg                poster frames (the title card)
+```
+
+H.264 1170x2532, 30 fps, AAC music synthesised from code (no third-party
+rights). They are made again from the source project with
+`node tools/tutorials/record.mjs`, which records demo data only.
+
 ## Studio — withdrawn
 
 An experimental second interface over the same engine was served at
