@@ -257,10 +257,15 @@ linked from the app's Settings > Tutorials. They are plain files beside the
 web app, which they do not touch.
 
 ```
-tutorials/group-analysis.mp4   0:41  sha256 b24aebf0de3b1b32d6e79ce263143769b75c2dd319a4689c8bfb7a6b0a2a7501
-tutorials/bc-calculator.mp4    0:38  sha256 03f3648385f5d5757e14545db995811da9dd03e3f67c932b90534dc344c624cc
+tutorials/setup.mp4            1:48  sha256 8442b55c89ba40d70b8c87ccd1a0e2a61bc68306335a80f619dda1ae804d1c1b
+tutorials/group-analysis.mp4   0:41  sha256 264826f9ed5bfa4c38567bb9d5f0326470d303851794bf36f97ad3af07a55c9b
+tutorials/bc-calculator.mp4    0:38  sha256 64725e6c29851e6b7017c67d9bd7f2f523ab36b940ad909d48d0967579d68cd4
 tutorials/*.jpg                poster frames (the title card)
 ```
+
+Recorded from Superior Ballistics 1.13.106 (17 Dec 2026) with
+`tools/tutorials/record.mjs` in the app's repo. The file names stay as they
+are: the app links to them through the Tutorials page anchors.
 
 H.264 1170x2532, 30 fps, AAC music synthesised from code (no third-party
 rights). They are made again from the source project with
